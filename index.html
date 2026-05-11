@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CHORD ATELIER — ピアノコード可視化</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,800;0,9..144,900;1,9..144,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #1a1612;
+    --paper: #ebe3d3;
+    --paper-dim: #ddd3be;
+    --cream: #f5efe0;
+    --rust: #b34a2b;
+    --rust-dark: #8a3620;
+    --olive: #5c6e3c;
+    --olive-dark: #3f4d28;
+    --gold: #c9a44a;
+    --plum: #6b3c5e;
+    --line: #2a241d;
+    --muted: #6e6354;
+    --tonic: #b34a2b;
+    --subdom: #5c6e3c;
+    --dom: #c9a44a;
+    --minor: #6b3c5e;
+    --dim: #8b7355;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'Fraunces', Georgia, serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    font-feature-settings: "ss01", "ss02";
+    background-image:
+      radial-gradient(rgba(26, 22, 18, 0.035) 1px, transparent 1px),
+      radial-gradient(rgba(26, 22, 18, 0.025) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px;
+    background-position: 0 0, 1px 1px;
+    min-height: 100vh;
+  }
+
+  .frame {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 28px 36px 80px;
+  }
+
+  /* Header */
+  .masthead {
+    border-top: 3px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 14px 0 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .masthead .left { display: flex; gap: 28px; }
+  .masthead .dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--rust);
+    margin-right: 6px;
+    vertical-align: middle;
+    animation: blink 2.2s infinite;
+  }
+  @keyframes blink { 0%, 60% { opacity: 1; } 80% { opacity: 0.3; } 100% { opacity: 1; } }
+
+  .title-block {
+    padding: 30px 0 24px;
+    border-bottom: 1px solid var(--ink);
+    position: relative;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+    font-size: clamp(48px, 8vw, 104px);
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+    font-variation-settings: "opsz" 144, "SOFT" 20;
+  }
+  h1 .amp {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--rust);
+  }
+  h1 .sub {
+    display: block;
+    font-size: 0.22em;
+    font-weight: 400;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-top: 14px;
+    font-variation-settings: "opsz" 14;
+  }
+  .title-block .tag {
+    position: absolute;
+    top: 36px;
+    right: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    padding: 6px 10px;
+    transform: rotate(3deg);
+    background: var(--cream);
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-bottom: 1px solid var(--ink);
+    background: var(--cream);
+  }
+  .control-cell {
+    padding: 18px 22px;
+    border-right: 1px solid var(--ink);
+  }
+  .control-cell:last-child { border-right: none; }
+  .control-cell .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .key-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .key-btn {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 16px;
+    background: transparent;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    padding: 7px 11px;
+    cursor: pointer;
+    min-width: 44px;
+    transition: all 0.15s ease;
+    font-variation-settings: "opsz" 14;
+  }
+  .key-btn:hover { background: var(--ink); color: var(--cream); }
+  .key-btn.active {
+    background: var(--rust);
+    color: var(--cream);
+    border-color: var(--rust);
+  }
+
+  .scale-toggle {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--ink);
+    width: fit-content;
+  }
+  .scale-toggle button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--ink);
+    padding: 9px 18px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .scale-toggle button:last-child { border-right: none; }
+  .scale-toggle button.active { background: var(--ink); color: var(--cream); }
+
+  /* Main layout */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-top: 0;
+  }
+
+  /* Section base */
+  .section {
+    border-bottom: 1px solid var(--ink);
+    padding: 26px 0;
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding: 0 4px;
+  }
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+  }
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 26px;
+    font-style: italic;
+    letter-spacing: -0.015em;
+  }
+  .section-note {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-left: auto;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Pentatonic display */
+  .penta-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 0 4px;
+    margin-bottom: 10px;
+  }
+  .penta-note {
+    width: 64px;
+    height: 64px;
+    border: 1.5px solid var(--ink);
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 20px;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .penta-note:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ink); }
+  .penta-note .deg {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+    font-weight: 400;
+  }
+  .penta-note.root {
+    background: var(--rust);
+    color: var(--cream);
+  }
+  .penta-note.root .deg { color: rgba(245, 239, 224, 0.7); }
+
+  /* Chord grid */
+  .chord-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--ink);
+    border-left: 1px solid var(--ink);
+  }
+  .chord-card {
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 14px 10px 16px;
+    background: var(--cream);
+    cursor: pointer;
+    transition: background 0.15s ease;
+    position: relative;
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+  }
+  .chord-card:hover { background: var(--paper-dim); }
+  .chord-card.selected {
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .chord-card .roman {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 22px;
+    font-style: italic;
+    letter-spacing: -0.01em;
+  }
+  .chord-card .role-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 2px 5px;
+    display: inline-block;
+    margin-top: 6px;
+    border: 1px solid currentColor;
+    align-self: flex-start;
+  }
+  .chord-card .role-tag.tonic { color: var(--rust); border-color: var(--rust); }
+  .chord-card .role-tag.subdom { color: var(--olive); border-color: var(--olive); }
+  .chord-card .role-tag.dom { color: var(--gold); border-color: var(--gold); }
+  .chord-card .role-tag.minor { color: var(--plum); border-color: var(--plum); }
+  .chord-card .role-tag.dim { color: var(--dim); border-color: var(--dim); }
+  .chord-card.selected .role-tag { border-color: var(--cream); color: var(--cream); }
+  .chord-card .chord-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 26px;
+    margin-top: 12px;
+    letter-spacing: -0.02em;
+  }
+  .chord-card .chord-notes {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: auto;
+    letter-spacing: 0.06em;
+  }
+  .chord-card.selected .chord-notes { color: rgba(245, 239, 224, 0.6); }
+
+  /* Selected chord detail */
+  .detail-block {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 0;
+    border: 1px solid var(--ink);
+    background: var(--cream);
+  }
+  .detail-left {
+    padding: 26px 28px;
+    border-right: 1px solid var(--ink);
+  }
+  .detail-right {
+    padding: 26px 28px;
+  }
+  .detail-chord-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+    font-size: 68px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 6px;
+    font-variation-settings: "opsz" 144;
+  }
+  .detail-chord-name .sup {
+    font-size: 0.5em;
+    vertical-align: super;
+    font-weight: 700;
+  }
+  .detail-role-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+  .detail-role-line strong {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .detail-description {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-style: italic;
+    color: var(--ink);
+    line-height: 1.55;
+    padding: 16px 18px;
+    border-left: 3px solid var(--rust);
+    background: var(--paper);
+    margin-bottom: 22px;
+  }
+
+  /* Variants */
+  .variants-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .variant-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .variant-btn {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-variation-settings: "opsz" 14;
+  }
+  .variant-btn:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--ink); }
+  .variant-btn.active {
+    background: var(--ink);
+    color: var(--cream);
+  }
+  .variant-btn .sup {
+    font-size: 0.75em;
+    vertical-align: super;
+  }
+
+  /* Piano */
+  .piano-wrapper {
+    padding: 0 4px;
+  }
+  .piano-legend {
+    display: flex;
+    gap: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .piano-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .piano-legend .sw {
+    width: 14px; height: 14px;
+    border: 1px solid var(--ink);
+    display: inline-block;
+  }
+  .sw.root { background: var(--rust); }
+  .sw.third { background: var(--olive); }
+  .sw.fifth { background: var(--gold); }
+  .sw.seventh { background: var(--plum); }
+  .sw.ext { background: var(--ink); }
+
+  .piano {
+    position: relative;
+    width: 100%;
+    height: 180px;
+    user-select: none;
+  }
+  .piano-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Notes in chord display */
+  .chord-notes-list {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--ink);
+  }
+  .notes-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .notes-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .note-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 10px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    min-width: 50px;
+  }
+  .note-pill .nm {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .note-pill .in {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-top: 1px;
+  }
+
+  /* Footer */
+  .foot {
+    margin-top: 30px;
+    padding-top: 18px;
+    border-top: 1px solid var(--ink);
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Role key reference */
+  .role-key {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border: 1px solid var(--ink);
+    background: var(--cream);
+    margin-bottom: 0;
+  }
+  .role-cell {
+    padding: 16px 20px;
+    border-right: 1px solid var(--ink);
+  }
+  .role-cell:last-child { border-right: none; }
+  .role-cell .role-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    display: inline-block;
+    padding: 3px 8px;
+    color: var(--cream);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .role-cell .rb-tonic { background: var(--rust); }
+  .role-cell .rb-subdom { background: var(--olive); }
+  .role-cell .rb-dom { background: var(--gold); color: var(--ink); }
+  .role-cell .role-name {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 19px;
+    margin-bottom: 4px;
+  }
+  .role-cell .role-desc {
+    font-family: 'Fraunces', serif;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  @media (max-width: 900px) {
+    .frame { padding: 20px 18px 60px; }
+    .controls { grid-template-columns: 1fr; }
+    .control-cell { border-right: none; border-bottom: 1px solid var(--ink); }
+    .control-cell:last-child { border-bottom: none; }
+    .detail-block { grid-template-columns: 1fr; }
+    .detail-left { border-right: none; border-bottom: 1px solid var(--ink); }
+    .chord-grid { grid-template-columns: repeat(2, 1fr); }
+    .role-key { grid-template-columns: 1fr; }
+    .role-cell { border-right: none; border-bottom: 1px solid var(--ink); }
+    .role-cell:last-child { border-bottom: none; }
+    .detail-chord-name { font-size: 48px; }
+    .title-block .tag { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <div class="masthead">
+    <div class="left">
+      <span><span class="dot"></span>Rec / Live Session</span>
+      <span>Vol. 01 — Music Theory Desk</span>
+    </div>
+    <div>Est. 2026 · Tokyo</div>
+  </div>
+
+  <div class="title-block">
+    <h1>Chord <span class="amp">&amp;</span> Key<br/>Atelier
+      <span class="sub">— a working desk for chord roles, pentatonics &amp; piano voicings</span>
+    </h1>
+    <div class="tag">Interactive</div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="control-cell">
+      <div class="label">01 — Select Key (Root)</div>
+      <div class="key-row" id="keyRow"></div>
+    </div>
+    <div class="control-cell">
+      <div class="label">02 — Select Scale</div>
+      <div class="scale-toggle" id="scaleToggle">
+        <button data-scale="major" class="active">Major</button>
+        <button data-scale="minor">Natural Minor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Role reference -->
+  <div class="section">
+    <div class="section-head">
+      <span class="section-num">§ 01</span>
+      <span class="section-title">Three pillars of harmony</span>
+      <span class="section-note">Tonic · Subdominant · Dominant</span>
+    </div>
+    <div class="role-key">
+      <div class="role-cell">
+        <span class="role-badge rb-tonic">Tonic · T</span>
+        <div class="role-name">Home &amp; rest</div>
+        <div class="role-desc">キーの中心。安定と着地を担う音。すべてのコードはここに戻ろうとする重力を持つ。I と vi が代表格。</div>
+      </div>
+      <div class="role-cell">
+        <span class="role-badge rb-subdom">Subdominant · SD</span>
+        <div class="role-name">Departure</div>
+        <div class="role-desc">トニックから離れて色を加える中継点。物語でいう「展開」。IV と ii がここに属する。</div>
+      </div>
+      <div class="role-cell">
+        <span class="role-badge rb-dom">Dominant · D</span>
+        <div class="role-name">Tension &amp; pull</div>
+        <div class="role-desc">強い緊張を持ち、トニックへの解決を誘発する。V と vii° が典型。V7 にすると引力がさらに増す。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pentatonic -->
+  <div class="section">
+    <div class="section-head">
+      <span class="section-num">§ 02</span>
+      <span class="section-title" id="pentaTitle">Pentatonic scale</span>
+      <span class="section-note" id="pentaNote">5 notes · melody toolkit</span>
+    </div>
+    <div class="penta-row" id="pentaRow"></div>
+    <div style="padding: 0 4px; margin-top: 8px; font-family: 'Fraunces', serif; font-style: italic; font-size: 14px; color: var(--muted);" id="pentaDesc"></div>
+  </div>
+
+  <!-- Diatonic chords -->
+  <div class="section">
+    <div class="section-head">
+      <span class="section-num">§ 03</span>
+      <span class="section-title">Diatonic chords — the seven</span>
+      <span class="section-note">tap a card to explore</span>
+    </div>
+    <div class="chord-grid" id="chordGrid"></div>
+  </div>
+
+  <!-- Detail view -->
+  <div class="section">
+    <div class="section-head">
+      <span class="section-num">§ 04</span>
+      <span class="section-title">In the spotlight</span>
+      <span class="section-note" id="detailMeta">—</span>
+    </div>
+    <div class="detail-block">
+      <div class="detail-left">
+        <div class="detail-chord-name" id="detailName">—</div>
+        <div class="detail-role-line" id="detailRoleLine">—</div>
+        <div class="detail-description" id="detailDesc">—</div>
+
+        <div class="variants-label">Variants — extensions &amp; alterations</div>
+        <div class="variant-row" id="variantRow"></div>
+
+        <div class="chord-notes-list">
+          <div class="notes-label">Chord tones</div>
+          <div class="notes-pills" id="notesPills"></div>
+        </div>
+      </div>
+      <div class="detail-right">
+        <div class="variants-label">Piano voicing — how to press</div>
+        <div class="piano-legend">
+          <span><span class="sw root"></span>Root (1)</span>
+          <span><span class="sw third"></span>3rd</span>
+          <span><span class="sw fifth"></span>5th</span>
+          <span><span class="sw seventh"></span>7th</span>
+          <span><span class="sw ext"></span>9 / 11 / 13</span>
+        </div>
+        <div class="piano-wrapper">
+          <div class="piano">
+            <svg class="piano-svg" id="pianoSvg" viewBox="0 0 1400 300" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>— fin —</span>
+    <span>Built for ear &amp; eye · Chord Atelier</span>
+  </div>
+
+</div>
+
+<script>
+  // ============ MUSIC THEORY CORE ============
+  const CHROMATIC_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const CHROMATIC_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+
+  // Per-key preferred spelling (enharmonic aware)
+  const KEY_SPELLINGS = {
+    'C':  { scale: ['C','D','E','F','G','A','B'], useFlat: false },
+    'G':  { scale: ['G','A','B','C','D','E','F#'], useFlat: false },
+    'D':  { scale: ['D','E','F#','G','A','B','C#'], useFlat: false },
+    'A':  { scale: ['A','B','C#','D','E','F#','G#'], useFlat: false },
+    'E':  { scale: ['E','F#','G#','A','B','C#','D#'], useFlat: false },
+    'B':  { scale: ['B','C#','D#','E','F#','G#','A#'], useFlat: false },
+    'F#': { scale: ['F#','G#','A#','B','C#','D#','E#'], useFlat: false },
+    'F':  { scale: ['F','G','A','Bb','C','D','E'], useFlat: true },
+    'Bb': { scale: ['Bb','C','D','Eb','F','G','A'], useFlat: true },
+    'Eb': { scale: ['Eb','F','G','Ab','Bb','C','D'], useFlat: true },
+    'Ab': { scale: ['Ab','Bb','C','Db','Eb','F','G'], useFlat: true },
+    'Db': { scale: ['Db','Eb','F','Gb','Ab','Bb','C'], useFlat: true },
+    'Gb': { scale: ['Gb','Ab','Bb','Cb','Db','Eb','F'], useFlat: true },
+  };
+
+  const ALL_KEYS = ['C','G','D','A','E','B','F#','Db','Ab','Eb','Bb','F'];
+
+  // Minor key spellings (relative to major)
+  function getMinorKeySpelling(key) {
+    // Use natural minor: 1 2 b3 4 5 b6 b7
+    const minorKeys = {
+      'A':  ['A','B','C','D','E','F','G'],
+      'E':  ['E','F#','G','A','B','C','D'],
+      'B':  ['B','C#','D','E','F#','G','A'],
+      'F#': ['F#','G#','A','B','C#','D','E'],
+      'C#': ['C#','D#','E','F#','G#','A','B'],
+      'G#': ['G#','A#','B','C#','D#','E','F#'],
+      'D':  ['D','E','F','G','A','Bb','C'],
+      'G':  ['G','A','Bb','C','D','Eb','F'],
+      'C':  ['C','D','Eb','F','G','Ab','Bb'],
+      'F':  ['F','G','Ab','Bb','C','Db','Eb'],
+      'Bb': ['Bb','C','Db','Eb','F','Gb','Ab'],
+      'Eb': ['Eb','F','Gb','Ab','Bb','Cb','Db'],
+    };
+    const useFlat = ['D','G','C','F','Bb','Eb'].includes(key);
+    return minorKeys[key] ? { scale: minorKeys[key], useFlat } : null;
+  }
+
+  // Convert note name to chromatic index (0-11)
+  function noteToIndex(note) {
+    const table = {
+      'C':0,'B#':0,'C#':1,'Db':1,'D':2,'D#':3,'Eb':3,'E':4,'Fb':4,
+      'E#':5,'F':5,'F#':6,'Gb':6,'G':7,'G#':8,'Ab':8,'A':9,'A#':10,'Bb':10,'B':11,'Cb':11
+    };
+    return table[note];
+  }
+
+  // Get diatonic scale for current key & mode
+  function getScale(key, mode) {
+    if (mode === 'major') {
+      return KEY_SPELLINGS[key] ? KEY_SPELLINGS[key].scale : null;
+    } else {
+      const m = getMinorKeySpelling(key);
+      return m ? m.scale : null;
+    }
+  }
+
+  // Build chord notes from scale (triad + 7th + 9th + 11th + 13th)
+  function buildChordFromScale(scale, rootIdx, qualities) {
+    // rootIdx = 0..6 (scale degree index)
+    // qualities array specifies which scale notes beyond root to include
+    // e.g. [2,4] = triad (root + 3rd + 5th)
+    const notes = qualities.map(q => scale[(rootIdx + q) % 7]);
+    return notes;
+  }
+
+  // Diatonic chord roman numerals & roles
+  const DIATONIC_MAJOR = [
+    { roman: 'I',    quality: 'maj', role: 'tonic',  roleLabel: 'Tonic' },
+    { roman: 'ii',   quality: 'min', role: 'subdom', roleLabel: 'Subdominant' },
+    { roman: 'iii',  quality: 'min', role: 'tonic',  roleLabel: 'Tonic (sub)' },
+    { roman: 'IV',   quality: 'maj', role: 'subdom', roleLabel: 'Subdominant' },
+    { roman: 'V',    quality: 'maj', role: 'dom',    roleLabel: 'Dominant' },
+    { roman: 'vi',   quality: 'min', role: 'tonic',  roleLabel: 'Tonic (sub)' },
+    { roman: 'vii°', quality: 'dim', role: 'dom',    roleLabel: 'Dominant (sub)' },
+  ];
+
+  const DIATONIC_MINOR = [
+    { roman: 'i',    quality: 'min', role: 'tonic',  roleLabel: 'Tonic' },
+    { roman: 'ii°',  quality: 'dim', role: 'subdom', roleLabel: 'Subdominant' },
+    { roman: 'III',  quality: 'maj', role: 'tonic',  roleLabel: 'Tonic (sub)' },
+    { roman: 'iv',   quality: 'min', role: 'subdom', roleLabel: 'Subdominant' },
+    { roman: 'v',    quality: 'min', role: 'dom',    roleLabel: 'Dominant' },
+    { roman: 'VI',   quality: 'maj', role: 'subdom', roleLabel: 'Subdominant (sub)' },
+    { roman: 'VII',  quality: 'maj', role: 'dom',    roleLabel: 'Subtonic' },
+  ];
+
+  // Describe chord roles
+  const ROLE_DESCRIPTIONS = {
+    'I_maj':    '王様。キー全体の重力の中心。もっとも安定し、終止感を作る。',
+    'ii_min':   'IVと並ぶサブドミナントの要。流れをなめらかに作る名脇役。',
+    'iii_min':  'トニックの代理。陰影を帯びた内省的な響き。',
+    'IV_maj':   '開放的で広がりを感じさせる。Amazing Graceの「amazing」の和音。',
+    'V_maj':    'ドミナント。Iへ帰りたい引力が強烈。キーの推進装置。',
+    'vi_min':   '平行短調のトニック。切なさや夜の色を帯びる。',
+    'vii°_dim': '不安定で宙吊り。V7の代理として機能しやすい。',
+    'i_min':    '短調の中心。哀愁のホーム。',
+    'ii°_dim':  '短調のサブドミナント的役割。陰りを深める。',
+    'III_maj':  '平行長調のトニックが短調内に現れる。明るさの差し色。',
+    'iv_min':   '短調の典型的サブドミナント。哀感を強める。',
+    'v_min':    '短調の自然な第5度。ドミナント的推進力は弱め。',
+    'VI_maj':   '温かい逃げ道。短調の中で希望を感じさせる。',
+    'VII_maj':  '次のトニック（i）への助走になる明るい第7度。',
+  };
+
+  // Variant definitions (extensions)
+  // intervals are in scale degrees from root within chord structure
+  // We define intervals as semitone offsets from chord root
+  const VARIANT_DEFS = {
+    'maj': [
+      { label: '', intervals: [0,4,7], longLabel: 'triad' },
+      { label: '7', intervals: [0,4,7,11], longLabel: 'Maj7' },
+      { label: '9', intervals: [0,4,7,11,14], longLabel: 'Maj9' },
+      { label: 'add9', intervals: [0,4,7,14], longLabel: 'add9' },
+      { label: '6', intervals: [0,4,7,9], longLabel: '6th' },
+      { label: 'sus4', intervals: [0,5,7], longLabel: 'sus4' },
+    ],
+    'min': [
+      { label: 'm', intervals: [0,3,7], longLabel: 'triad' },
+      { label: 'm7', intervals: [0,3,7,10], longLabel: 'min7' },
+      { label: 'm9', intervals: [0,3,7,10,14], longLabel: 'min9' },
+      { label: 'm(add9)', intervals: [0,3,7,14], longLabel: 'm add9' },
+      { label: 'm6', intervals: [0,3,7,9], longLabel: 'min6' },
+      { label: 'm7♭5', intervals: [0,3,6,10], longLabel: 'half-dim' },
+    ],
+    'dim': [
+      { label: '°', intervals: [0,3,6], longLabel: 'diminished' },
+      { label: 'ø7', intervals: [0,3,6,10], longLabel: 'half-dim' },
+      { label: '°7', intervals: [0,3,6,9], longLabel: 'fully dim 7' },
+    ],
+    // Dominant V treated as "dom" with dominant 7
+    'dom': [
+      { label: '', intervals: [0,4,7], longLabel: 'triad' },
+      { label: '7', intervals: [0,4,7,10], longLabel: 'Dom7' },
+      { label: '9', intervals: [0,4,7,10,14], longLabel: 'Dom9' },
+      { label: '13', intervals: [0,4,7,10,14,21], longLabel: 'Dom13' },
+      { label: 'sus4', intervals: [0,5,7], longLabel: 'sus4' },
+      { label: '7sus4', intervals: [0,5,7,10], longLabel: '7sus4' },
+    ]
+  };
+
+  // Degree label for an interval from root
+  function intervalToDegreeLabel(semitones) {
+    const map = {0:'R', 3:'♭3', 4:'3', 5:'4', 6:'♭5', 7:'5', 8:'♯5', 9:'6', 10:'♭7', 11:'7', 14:'9', 15:'♯9', 17:'11', 21:'13'};
+    return map[semitones] || '?';
+  }
+
+  // Spell a note at a given semitone offset from root, respecting key/chord context
+  function spellNote(rootName, semitoneOffset, useFlat) {
+    const rootIdx = noteToIndex(rootName);
+    const targetIdx = (rootIdx + semitoneOffset) % 12;
+    return useFlat ? CHROMATIC_FLAT[targetIdx] : CHROMATIC_SHARP[targetIdx];
+  }
+
+  // Role to color mapping
+  const ROLE_COLOR_CSS = {
+    tonic: 'var(--rust)',
+    subdom: 'var(--olive)',
+    dom: 'var(--gold)',
+    minor: 'var(--plum)',
+    dim: 'var(--dim)',
+  };
+
+  // ============ STATE ============
+  const state = {
+    key: 'C',
+    mode: 'major',
+    selectedChordIdx: 0,  // 0..6
+    selectedVariant: 0,   // index into VARIANT_DEFS for that chord quality
+  };
+
+  // ============ RENDER ============
+  function renderKeyButtons() {
+    const row = document.getElementById('keyRow');
+    row.innerHTML = '';
+    ALL_KEYS.forEach(k => {
+      const btn = document.createElement('button');
+      btn.className = 'key-btn' + (k === state.key ? ' active' : '');
+      btn.textContent = k;
+      btn.onclick = () => {
+        state.key = k;
+        state.selectedChordIdx = 0;
+        state.selectedVariant = 0;
+        renderAll();
+      };
+      row.appendChild(btn);
+    });
+  }
+
+  function renderScaleToggle() {
+    document.querySelectorAll('#scaleToggle button').forEach(b => {
+      b.classList.toggle('active', b.dataset.scale === state.mode);
+      b.onclick = () => {
+        state.mode = b.dataset.scale;
+        state.selectedChordIdx = 0;
+        state.selectedVariant = 0;
+        renderAll();
+      };
+    });
+  }
+
+  function renderPentatonic() {
+    const scale = getScale(state.key, state.mode);
+    if (!scale) return;
+    // Major pentatonic: 1 2 3 5 6   -> indices [0,1,2,4,5]
+    // Minor pentatonic: 1 b3 4 5 b7 -> for natural minor that's indices [0,2,3,4,6]
+    const pentaIdx = state.mode === 'major' ? [0,1,2,4,5] : [0,2,3,4,6];
+    const degreesLabels = state.mode === 'major' ? ['1','2','3','5','6'] : ['1','♭3','4','5','♭7'];
+    const notes = pentaIdx.map(i => scale[i]);
+
+    const row = document.getElementById('pentaRow');
+    row.innerHTML = '';
+    notes.forEach((n, i) => {
+      const el = document.createElement('div');
+      el.className = 'penta-note' + (i === 0 ? ' root' : '');
+      el.innerHTML = `<span>${n}</span><span class="deg">${degreesLabels[i]}</span>`;
+      row.appendChild(el);
+    });
+
+    document.getElementById('pentaTitle').textContent =
+      state.mode === 'major'
+        ? `${state.key} Major Pentatonic`
+        : `${state.key} Minor Pentatonic`;
+
+    document.getElementById('pentaDesc').innerHTML = state.mode === 'major'
+      ? `メジャーペンタトニックは 1・2・3・5・6 の5音。明るく素直な響き。4と7を抜いてあるので、どのコードの上で弾いても大きく外れにくい万能スケール。`
+      : `マイナーペンタトニックは 1・♭3・4・5・♭7 の5音。ブルース〜ロックの基本語彙。短調の哀愁も、ブルージーな粘りも、この5音から引き出せる。`;
+  }
+
+  // Build chord info for a diatonic degree
+  function buildDegreeChord(degreeIdx) {
+    const scale = getScale(state.key, state.mode);
+    const diatonic = state.mode === 'major' ? DIATONIC_MAJOR : DIATONIC_MINOR;
+    const info = diatonic[degreeIdx];
+    const rootNote = scale[degreeIdx];
+
+    // Derive useFlat from key spelling
+    const keyInfo = state.mode === 'major' ? KEY_SPELLINGS[state.key] : getMinorKeySpelling(state.key);
+    const useFlat = keyInfo ? keyInfo.useFlat : false;
+
+    return { info, rootNote, useFlat };
+  }
+
+  // Format chord name: rootNote + quality label
+  function formatChordName(rootNote, qualityLabel) {
+    // rootNote already spelled correctly; replace # / b with pretty symbols
+    const pretty = rootNote.replace('#','♯').replace('b','♭');
+    if (!qualityLabel) return pretty;
+    return pretty + qualityLabel;
+  }
+
+  function renderChordGrid() {
+    const grid = document.getElementById('chordGrid');
+    grid.innerHTML = '';
+    const diatonic = state.mode === 'major' ? DIATONIC_MAJOR : DIATONIC_MINOR;
+
+    for (let i = 0; i < 7; i++) {
+      const { info, rootNote } = buildDegreeChord(i);
+
+      // basic triad label
+      let triadLabel = '';
+      if (info.quality === 'min') triadLabel = 'm';
+      else if (info.quality === 'dim') triadLabel = '°';
+
+      // get triad notes
+      const quality = info.quality;
+      const variantDef = (quality === 'maj' ? VARIANT_DEFS.maj :
+                          quality === 'min' ? VARIANT_DEFS.min :
+                          VARIANT_DEFS.dim)[0]; // triad
+      const keyInfo = state.mode === 'major' ? KEY_SPELLINGS[state.key] : getMinorKeySpelling(state.key);
+      const useFlat = keyInfo ? keyInfo.useFlat : false;
+      const triadNotes = variantDef.intervals.map(iv => spellNote(rootNote, iv, useFlat));
+
+      const card = document.createElement('div');
+      card.className = 'chord-card' + (i === state.selectedChordIdx ? ' selected' : '');
+
+      // role tag color
+      let roleColorClass = info.role;
+      if (quality === 'min' && info.role === 'tonic') roleColorClass = 'minor';
+      if (info.role === 'dim' || quality === 'dim') roleColorClass = 'dim';
+
+      card.innerHTML = `
+        <div class="roman">${info.roman}</div>
+        <span class="role-tag ${roleColorClass}">${info.roleLabel}</span>
+        <div class="chord-name">${formatChordName(rootNote, triadLabel)}</div>
+        <div class="chord-notes">${triadNotes.map(n => n.replace('#','♯').replace('b','♭')).join(' · ')}</div>
+      `;
+      card.onclick = () => {
+        state.selectedChordIdx = i;
+        state.selectedVariant = 0;
+        renderDetail();
+        renderChordGrid();
+      };
+      grid.appendChild(card);
+    }
+  }
+
+  function getActiveVariantDefs() {
+    const diatonic = state.mode === 'major' ? DIATONIC_MAJOR : DIATONIC_MINOR;
+    const info = diatonic[state.selectedChordIdx];
+    // Treat V in major as "dom" to offer dominant 7 / sus
+    const isFifthInMajor = state.mode === 'major' && state.selectedChordIdx === 4;
+    if (isFifthInMajor) return VARIANT_DEFS.dom;
+    if (info.quality === 'maj') return VARIANT_DEFS.maj;
+    if (info.quality === 'min') return VARIANT_DEFS.min;
+    if (info.quality === 'dim') return VARIANT_DEFS.dim;
+    return VARIANT_DEFS.maj;
+  }
+
+  function renderDetail() {
+    const { info, rootNote, useFlat } = buildDegreeChord(state.selectedChordIdx);
+
+    // variants for this chord
+    const variants = getActiveVariantDefs();
+    if (state.selectedVariant >= variants.length) state.selectedVariant = 0;
+    const chosen = variants[state.selectedVariant];
+
+    // chord notes
+    const chordNotes = chosen.intervals.map(iv => spellNote(rootNote, iv, useFlat));
+    const chordSemitones = chosen.intervals.map(iv => iv);
+
+    // compose chord name
+    const chordName = formatChordName(rootNote, chosen.label);
+
+    document.getElementById('detailName').innerHTML = chordName;
+    document.getElementById('detailMeta').textContent = `${info.roman} · ${chosen.longLabel}`;
+
+    // role line
+    const roleKey = `${info.roman}_${info.quality}`;
+    const roleDesc = ROLE_DESCRIPTIONS[roleKey] || '';
+    const diatonic = state.mode === 'major' ? DIATONIC_MAJOR : DIATONIC_MINOR;
+    const roleLabel = diatonic[state.selectedChordIdx].roleLabel;
+
+    document.getElementById('detailRoleLine').innerHTML =
+      `Degree <strong>${info.roman}</strong> &nbsp;·&nbsp; Role <strong>${roleLabel}</strong> &nbsp;·&nbsp; Quality <strong>${chosen.longLabel}</strong>`;
+
+    document.getElementById('detailDesc').textContent = roleDesc || 'キー内でこの和音が果たす役割を味わってみよう。';
+
+    // variants row
+    const varRow = document.getElementById('variantRow');
+    varRow.innerHTML = '';
+    variants.forEach((v, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'variant-btn' + (i === state.selectedVariant ? ' active' : '');
+      const label = rootNote.replace('#','♯').replace('b','♭') + v.label;
+      btn.innerHTML = label;
+      btn.title = v.longLabel;
+      btn.onclick = () => {
+        state.selectedVariant = i;
+        renderDetail();
+      };
+      varRow.appendChild(btn);
+    });
+
+    // chord notes pills
+    const notesPills = document.getElementById('notesPills');
+    notesPills.innerHTML = '';
+    chordNotes.forEach((n, i) => {
+      const semitone = chosen.intervals[i];
+      const deg = intervalToDegreeLabel(semitone);
+      const pill = document.createElement('div');
+      pill.className = 'note-pill';
+      pill.innerHTML = `<span class="nm">${n.replace('#','♯').replace('b','♭')}</span><span class="in">${deg}</span>`;
+      notesPills.appendChild(pill);
+    });
+
+    // render piano
+    renderPiano(rootNote, chosen.intervals);
+  }
+
+  // ============ PIANO SVG ============
+  function renderPiano(rootNote, intervals) {
+    const svg = document.getElementById('pianoSvg');
+    svg.innerHTML = '';
+
+    // Piano: 2 octaves, starting from C. We render ~14 white keys (2 octaves of 7).
+    const whiteKeysPerOctave = ['C','D','E','F','G','A','B'];
+    const blackKeysInfo = [
+      { name: 'C#', after: 'C', sharpIdx: 1 },
+      { name: 'D#', after: 'D', sharpIdx: 3 },
+      { name: 'F#', after: 'F', sharpIdx: 6 },
+      { name: 'G#', after: 'G', sharpIdx: 8 },
+      { name: 'A#', after: 'A', sharpIdx: 10 },
+    ];
+
+    const OCTAVES = 2;
+    const WHITE_COUNT = 7 * OCTAVES;
+    const svgWidth = 1400;
+    const svgHeight = 300;
+    const whiteWidth = svgWidth / WHITE_COUNT;
+    const whiteHeight = svgHeight;
+    const blackWidth = whiteWidth * 0.58;
+    const blackHeight = svgHeight * 0.63;
+
+    // Determine rootIdx in chromatic
+    const rootIdx = noteToIndex(rootNote);
+    // The chord notes as absolute chromatic positions (can exceed 12)
+    const chordAbsolute = intervals.map(iv => rootIdx + iv);
+
+    // For each absolute chromatic position, figure out which piano key (white/black and which octave from C)
+    // We'll anchor the piano so that root is in the FIRST octave shown.
+    // chromatic index 0..11 corresponds to C..B
+    // Octave offset: if interval >= 12, note is in octave 1 of the piano; if >=24 octave 2 (but we only have 2)
+
+    const keyBoardStartMidi = 0; // represents C0 of our piano display
+    const chordKeyIndices = chordAbsolute.map(abs => abs); // 0-indexed from display C
+
+    // Helper: map chromatic-from-C index -> {type, whiteIndex} inside display
+    // Returns {isBlack, whiteIndex, offsetPx}
+    function chromaticToKey(cIdx) {
+      // cIdx can be >= 24; we just use modulo but track octave
+      const oct = Math.floor(cIdx / 12);
+      const within = cIdx % 12;
+      // map within to white key or black key
+      const mapping = {
+        0: { white: 0 },
+        1: { black: 0, whiteLeft: 0 },
+        2: { white: 1 },
+        3: { black: 1, whiteLeft: 1 },
+        4: { white: 2 },
+        5: { white: 3 },
+        6: { black: 2, whiteLeft: 3 },
+        7: { white: 4 },
+        8: { black: 3, whiteLeft: 4 },
+        9: { white: 5 },
+        10: { black: 4, whiteLeft: 5 },
+        11: { white: 6 },
+      };
+      return { oct, mapping: mapping[within] };
+    }
+
+    // Compute which display keys are highlighted & their role colors
+    // Map: whitePos (0..13) -> { highlight: true, color, degree }
+    //      blackPos (0..9) -> { highlight: true, color, degree }
+    const highlightedWhite = {};
+    const highlightedBlack = {};
+
+    chordKeyIndices.forEach((cIdx, i) => {
+      const interval = intervals[i];
+      const color = intervalColor(interval);
+      const label = intervalToDegreeLabel(interval);
+
+      const { oct, mapping } = chromaticToKey(cIdx);
+      if (oct >= OCTAVES) return; // out of range — but we'll extend if needed below
+      if ('white' in mapping) {
+        const whiteGlobal = oct * 7 + mapping.white;
+        if (whiteGlobal < WHITE_COUNT) {
+          highlightedWhite[whiteGlobal] = { color, label };
+        }
+      } else if ('black' in mapping) {
+        // black key position: we'll store by "between whiteLeft and whiteLeft+1" in this octave
+        const whiteLeftGlobal = oct * 7 + mapping.whiteLeft;
+        highlightedBlack[whiteLeftGlobal] = { color, label, localBlack: mapping.black };
+      }
+    });
+
+    // Check if we need to extend range (e.g., 13th extension may go into oct 2)
+    // Since we render 2 octaves, we should cover 0..23 semitones. 13th = 21, 9th = 14. All fit.
+
+    // Draw white keys
+    const ns = 'http://www.w3.org/2000/svg';
+    const gWhite = document.createElementNS(ns, 'g');
+    for (let i = 0; i < WHITE_COUNT; i++) {
+      const x = i * whiteWidth;
+      const hi = highlightedWhite[i];
+
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', x);
+      rect.setAttribute('y', 0);
+      rect.setAttribute('width', whiteWidth);
+      rect.setAttribute('height', whiteHeight);
+      rect.setAttribute('fill', hi ? hi.color : '#faf4e3');
+      rect.setAttribute('stroke', '#1a1612');
+      rect.setAttribute('stroke-width', '1.5');
+      gWhite.appendChild(rect);
+
+      // White key letter label at bottom
+      const whiteOct = Math.floor(i / 7);
+      const whitePos = i % 7;
+      const whiteName = whiteKeysPerOctave[whitePos];
+      const labelText = document.createElementNS(ns, 'text');
+      labelText.setAttribute('x', x + whiteWidth / 2);
+      labelText.setAttribute('y', whiteHeight - 14);
+      labelText.setAttribute('text-anchor', 'middle');
+      labelText.setAttribute('font-family', 'JetBrains Mono, monospace');
+      labelText.setAttribute('font-size', '13');
+      labelText.setAttribute('fill', hi ? '#f5efe0' : '#8b7355');
+      labelText.setAttribute('opacity', hi ? 1 : 0.7);
+      labelText.textContent = whiteName;
+      gWhite.appendChild(labelText);
+
+      // Degree label on highlighted keys
+      if (hi) {
+        const deg = document.createElementNS(ns, 'text');
+        deg.setAttribute('x', x + whiteWidth / 2);
+        deg.setAttribute('y', whiteHeight - 40);
+        deg.setAttribute('text-anchor', 'middle');
+        deg.setAttribute('font-family', 'Fraunces, serif');
+        deg.setAttribute('font-weight', '700');
+        deg.setAttribute('font-size', '22');
+        deg.setAttribute('fill', '#f5efe0');
+        deg.textContent = hi.label;
+        gWhite.appendChild(deg);
+
+        // pulse circle
+        const circ = document.createElementNS(ns, 'circle');
+        circ.setAttribute('cx', x + whiteWidth / 2);
+        circ.setAttribute('cy', whiteHeight - 70);
+        circ.setAttribute('r', '6');
+        circ.setAttribute('fill', '#f5efe0');
+        circ.setAttribute('opacity', '0.8');
+        gWhite.appendChild(circ);
+      }
+    }
+    svg.appendChild(gWhite);
+
+    // Draw black keys
+    const gBlack = document.createElementNS(ns, 'g');
+    for (let i = 0; i < WHITE_COUNT - 1; i++) {
+      // Black key sits between white key i and i+1
+      const whitePos = i % 7;
+      // black keys exist between: 0-1 (C#), 1-2 (D#), 3-4 (F#), 4-5 (G#), 5-6 (A#)
+      if (![0,1,3,4,5].includes(whitePos)) continue;
+
+      const x = (i + 1) * whiteWidth - blackWidth / 2;
+      const hi = highlightedBlack[i];
+
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', x);
+      rect.setAttribute('y', 0);
+      rect.setAttribute('width', blackWidth);
+      rect.setAttribute('height', blackHeight);
+      rect.setAttribute('fill', hi ? hi.color : '#1a1612');
+      rect.setAttribute('stroke', '#1a1612');
+      rect.setAttribute('stroke-width', '1.5');
+      gBlack.appendChild(rect);
+
+      if (hi) {
+        // Inner accent
+        const innerRect = document.createElementNS(ns, 'rect');
+        innerRect.setAttribute('x', x + 2);
+        innerRect.setAttribute('y', 2);
+        innerRect.setAttribute('width', blackWidth - 4);
+        innerRect.setAttribute('height', blackHeight - 4);
+        innerRect.setAttribute('fill', 'none');
+        innerRect.setAttribute('stroke', '#f5efe0');
+        innerRect.setAttribute('stroke-width', '1');
+        innerRect.setAttribute('opacity', '0.4');
+        gBlack.appendChild(innerRect);
+
+        const deg = document.createElementNS(ns, 'text');
+        deg.setAttribute('x', x + blackWidth / 2);
+        deg.setAttribute('y', blackHeight - 15);
+        deg.setAttribute('text-anchor', 'middle');
+        deg.setAttribute('font-family', 'Fraunces, serif');
+        deg.setAttribute('font-weight', '700');
+        deg.setAttribute('font-size', '16');
+        deg.setAttribute('fill', '#f5efe0');
+        deg.textContent = hi.label;
+        gBlack.appendChild(deg);
+
+        const circ = document.createElementNS(ns, 'circle');
+        circ.setAttribute('cx', x + blackWidth / 2);
+        circ.setAttribute('cy', 15);
+        circ.setAttribute('r', '4');
+        circ.setAttribute('fill', '#f5efe0');
+        gBlack.appendChild(circ);
+      }
+    }
+    svg.appendChild(gBlack);
+  }
+
+  function intervalColor(semitones) {
+    // Root
+    if (semitones === 0) return '#b34a2b';
+    // 3rd (major or minor)
+    if (semitones === 3 || semitones === 4) return '#5c6e3c';
+    // 5th (perfect, flat, sharp)
+    if (semitones === 6 || semitones === 7 || semitones === 8) return '#c9a44a';
+    // 7th
+    if (semitones === 10 || semitones === 11) return '#6b3c5e';
+    // Extensions 9/11/13
+    if (semitones >= 14) return '#1a1612';
+    // 4th (sus) / 6th fallback
+    if (semitones === 5) return '#5c6e3c';
+    if (semitones === 9) return '#c9a44a';
+    return '#8b7355';
+  }
+
+  function renderAll() {
+    renderKeyButtons();
+    renderScaleToggle();
+    renderPentatonic();
+    renderChordGrid();
+    renderDetail();
+  }
+
+  // Initial render
+  renderAll();
+</script>
+</body>
+</html>
